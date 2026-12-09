@@ -1,0 +1,50 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <h1>Bienvenue sur Gestion Locative</h1>
+  <p class="hero-subtitle">
+    Centralisez la gestion de vos biens immobiliers, contrats de bail, paiements de loyers et quittances PDF en toute sécurité.
+  </p>
+
+  <% if (typeof user !== 'undefined' && user) { %>
+    <div class="hero-actions">
+      <% const role = String(user.role || '').toUpperCase(); %>
+      <% if (role === 'PROPRIETAIRE' || role === 'GESTIONNAIRE' || role === 'BAILLEUR' || role === 'ADMIN') { %>
+        <a href="/biens" class="btn btn-primary">Gérer mes biens</a>
+        <a href="/contrats" class="btn btn-secondary">Voir les contrats</a>
+      <% } else { %>
+        <a href="/contrats" class="btn btn-primary">Consulter mon contrat</a>
+        <a href="/quittances" class="btn btn-secondary">Mes quittances</a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="hero-actions">
+      <a href="/auth/login" class="btn btn-primary">Se connecter</a>
+      <a href="/auth/register" class="btn btn-secondary">Créer un compte</a>
+    </div>
+  <% } %>
+</section>
+
+<section class="modules-grid" aria-label="Fonctionnalités principales">
+  <article class="card">
+    <h2>Biens immobiliers</h2>
+    <p>Référencez vos logements, suivez leur disponibilité, leurs surfaces et le montant des loyers.</p>
+  </article>
+
+  <article class="card">
+    <h2>Contrats de bail</h2>
+    <p>Associez locataires et biens, gérez les dates d'effet, dépôts de garantie et révisions.</p>
+  </article>
+
+  <article class="card">
+    <h2>Paiements</h2>
+    <p>Suivez les échéances mensuelles, enregistrez les règlements et recevez les notifications.</p>
+  </article>
+
+  <article class="card">
+    <h2>Quittances PDF</h2>
+    <p>Générez et archivez automatiquement les quittances de loyer au format PDF.</p>
+  </article>
+</section>
+
+<%- include('partials/footer') %>

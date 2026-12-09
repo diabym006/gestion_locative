@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Gestion Locative' %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand">Gestion Locative</a>
+
+      <nav class="main-nav" aria-label="Navigation principale">
+        <ul class="nav-list">
+          <li><a href="/">Accueil</a></li>
+
+          <% if (typeof user !== 'undefined' && user) { %>
+            <% const role = String(user.role || '').toUpperCase(); %>
+
+            <% if (role === 'PROPRIETAIRE' || role === 'GESTIONNAIRE' || role === 'BAILLEUR' || role === 'ADMIN') { %>
+              <li><a href="/biens">Biens</a></li>
+              <li><a href="/contrats">Contrats</a></li>
+              <li><a href="/paiements">Paiements</a></li>
+              <li><a href="/quittances">Quittances</a></li>
+            <% } else if (role === 'LOCATAIRE') { %>
+              <li><a href="/contrats">Mon contrat</a></li>
+              <li><a href="/paiements">Mes paiements</a></li>
+              <li><a href="/quittances">Mes quittances</a></li>
+            <% } %>
+          <% } else { %>
+            <li><a href="/auth/login">Connexion</a></li>
+            <li><a href="/auth/register">Inscription</a></li>
+          <% } %>
+        </ul>
+      </nav>
+
+      <% if (typeof user !== 'undefined' && user) { %>
+        <div class="user-menu">
+          <span class="user-badge">
+            <%= user.nom || user.email %>
+            <% if (user.role) { %>
+              <small>(<%= user.role %>)</small>
+            <% } %>
+          </span>
+          <form action="/auth/logout" method="POST" class="logout-form">
+            <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <% } %>
+            <button type="submit" class="btn btn-secondary btn-sm">Déconnexion</button>
+          </form>
+        </div>
+      <% } %>
+    </div>
+  </header>
+
+  <main class="container main-content">

@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PROPRIETAIRE
+  GESTIONNAIRE
+  LOCATAIRE
+}
+
+enum PropertyStatus {
+  LIBRE
+  LOUE
+}
+
+enum LeaseStatus {
+  ACTIF
+  TERMINE
+}
+
+enum PaymentStatus {
+  EN_ATTENTE
+  PAYE
+  ECHEC
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique @db.VarChar(191)
+  passwordHash String    @db.VarChar(255)
+  role         Role
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+
+  ownedProperties   Property[] @relation("OwnedProperties")
+  managedProperties Property[] @relation("ManagedProperties")
+  leases            Lease[]    @relation("TenantLeases")
+  auditLogs         AuditLog[]
+}
+
+model Property {
+  id        Int            @id @default(autoincrement())
+  ownerId   Int
+  managerId Int?
+  adresse   String         @db.VarChar(255)
+  ville     String         @db.VarChar(120)
+  type      String         @db.VarChar(100)
+  loyer     Decimal        @db.Decimal(12, 2)
+  statut    PropertyStatus @default(LIBRE)
+  createdAt DateTime       @default(now())
+
+  owner   User    @relation("OwnedProperties", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  manager User?   @relation("ManagedProperties", fields: [managerId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  leases  Lease[]
+
+  @@index([ownerId])
+  @@index([managerId])
+  @@index([statut])
+}
+
+model Lease {
+  id         Int         @id @default(autoincrement())
+  propertyId Int
+  tenantId   Int
+  dateDebut  DateTime
+  dateFin    DateTime
+  loyer      Decimal     @db.Decimal(12, 2)
+  caution    Decimal     @db.Decimal(12, 2)
+  statut     LeaseStatus @default(ACTIF)
+
+  property Property  @relation(fields: [propertyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  tenant   User      @relation("TenantLeases", fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  payments Payment[]
+
+  @@index([propertyId])
+  @@index([tenantId])
+  @@index([statut])
+}
+
+model Payment {
+  id            Int           @id @default(autoincrement())
+  leaseId       Int
+  montant       Decimal       @db.Decimal(12, 2)
+  statut        PaymentStatus @default(EN_ATTENTE)
+  transactionId String        @unique @db.VarChar(191)
+  createdAt     DateTime      @default(now())
+  paidAt        DateTime?
+
+  lease   Lease    @relation(fields: [leaseId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  receipt Receipt?
+
+  @@index([leaseId])
+  @@index([statut])
+}
+
+model Receipt {
+  id        Int      @id @default(autoincrement())
+  paymentId Int      @unique
+  numero    String   @unique @db.VarChar(100)
+  createdAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  action    String   @db.VarChar(100)
+  entite    String   @db.VarChar(100)
+  entiteId  Int?
+  ip        String   @db.VarChar(45)
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([entite, entiteId])
+  @@index([createdAt])
+}

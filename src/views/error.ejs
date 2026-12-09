@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+
+<section class="error-box" role="alert">
+  <p class="error-code"><%= typeof statusCode !== 'undefined' ? statusCode : 500 %></p>
+  <h1>
+    <%= (typeof statusCode !== 'undefined' && statusCode === 404) ? 'Page introuvable' : 'Une erreur est survenue' %>
+  </h1>
+  <p class="error-message">
+    <%= typeof message !== 'undefined' ? message : 'Une erreur interne est survenue. Veuillez réessayer ultérieurement.' %>
+  </p>
+  <a href="/" class="btn btn-primary">Retour à l'accueil</a>
+</section>
+
+<%- include('partials/footer') %>
