@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+
+<section class="auth-card">
+  <h1>Créer un compte locataire</h1>
+  <p class="auth-subtitle">Renseignez votre adresse email et choisissez un mot de passe d'au moins 12 caractères.</p>
+
+  <% if (typeof errors !== 'undefined' && errors.length > 0) { %>
+    <div class="alert alert-error" role="alert">
+      <ul>
+        <% for (const err of errors) { %>
+          <li><%= err %></li>
+        <% } %>
+      </ul>
+    </div>
+  <% } %>
+
+  <form action="/auth/register" method="POST" class="auth-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>">
+
+    <div class="form-group">
+      <label for="email">Adresse email</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        value="<%= typeof email !== 'undefined' ? email : '' %>"
+        autocomplete="email"
+        required
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="password">Mot de passe (12 caractères minimum)</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        minlength="12"
+        autocomplete="new-password"
+        required
+      >
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">S'inscrire</button>
+  </form>
+
+  <p class="auth-switch">
+    Déjà inscrit ? <a href="/auth/login">Se connecter</a>
+  </p>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,90 @@
+<%- include('partials/header') %>
+
+<% const role = user && user.role ? String(user.role).toUpperCase() : ''; %>
+
+<section class="dashboard-header">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p class="dashboard-subtitle">
+      Connecté avec le compte <strong>#<%= user.id %></strong> — Rôle :
+      <span class="role-pill"><%= user.role %></span>
+    </p>
+  </div>
+
+  <form action="/auth/logout" method="POST" class="logout-form">
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>">
+    <button type="submit" class="btn btn-secondary">Se déconnecter</button>
+  </form>
+</section>
+
+<section class="modules-grid" aria-label="Accès rapides selon votre rôle">
+  <% if (role === 'PROPRIETAIRE') { %>
+    <article class="card">
+      <h2>Mes biens immobiliers</h2>
+      <p>Consultez votre patrimoine immobilier et suivez l'occupation de vos logements.</p>
+      <a href="/biens" class="btn btn-primary card-link">Voir mes biens</a>
+    </article>
+
+    <article class="card">
+      <h2>Contrats de bail</h2>
+      <p>Accédez aux baux en cours, dates d'échéance et dépôts de garantie.</p>
+      <a href="/contrats" class="btn btn-secondary card-link">Consulter les contrats</a>
+    </article>
+
+    <article class="card">
+      <h2>Suivi des loyers</h2>
+      <p>Vérifiez les paiements reçus et les échéances à venir.</p>
+      <a href="/paiements" class="btn btn-secondary card-link">Voir les paiements</a>
+    </article>
+
+    <article class="card">
+      <h2>Quittances PDF</h2>
+      <p>Téléchargez les quittances générées pour vos locataires.</p>
+      <a href="/quittances" class="btn btn-secondary card-link">Accéder aux quittances</a>
+    </article>
+  <% } else if (role === 'GESTIONNAIRE') { %>
+    <article class="card">
+      <h2>Administration des biens</h2>
+      <p>Ajoutez, modifiez et supervisez l'ensemble du parc immobilier confié.</p>
+      <a href="/biens/gestion" class="btn btn-primary card-link">Gérer le parc</a>
+    </article>
+
+    <article class="card">
+      <h2>Contrats de location</h2>
+      <p>Créez de nouveaux baux et gérez les renouvellements ou clôtures.</p>
+      <a href="/contrats" class="btn btn-secondary card-link">Gérer les contrats</a>
+    </article>
+
+    <article class="card">
+      <h2>Paiements &amp; relances</h2>
+      <p>Suivez les encaissements et vérifiez l'état des transactions.</p>
+      <a href="/paiements" class="btn btn-secondary card-link">Suivre les paiements</a>
+    </article>
+
+    <article class="card">
+      <h2>Émission de quittances</h2>
+      <p>Générez et distribuez les quittances de loyer au format PDF.</p>
+      <a href="/quittances" class="btn btn-secondary card-link">Gérer les quittances</a>
+    </article>
+  <% } else if (role === 'LOCATAIRE') { %>
+    <article class="card">
+      <h2>Mon contrat de bail</h2>
+      <p>Consultez les informations de votre logement, votre loyer et les dates du bail.</p>
+      <a href="/contrats" class="btn btn-primary card-link">Voir mon contrat</a>
+    </article>
+
+    <article class="card">
+      <h2>Mes paiements</h2>
+      <p>Consultez l'historique de vos règlements et effectuez vos paiements en ligne.</p>
+      <a href="/paiements" class="btn btn-secondary card-link">Voir mes paiements</a>
+    </article>
+
+    <article class="card">
+      <h2>Mes quittances PDF</h2>
+      <p>Téléchargez vos quittances de loyer mensuelles au format PDF.</p>
+      <a href="/quittances" class="btn btn-secondary card-link">Télécharger mes quittances</a>
+    </article>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

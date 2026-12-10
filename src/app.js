@@ -4,6 +4,13 @@ const helmet = require('helmet');
 const methodOverride = require('method-override');
 
 const env = require('./config/env');
+const {
+  sessionMiddleware,
+  enforceAbsoluteSessionTimeout,
+} = require('./config/session');
+const { cookieParserMiddleware, csrfProtection } = require('./middlewares/csrf');
+const { generalLimiter } = require('./middlewares/rateLimit');
+const authenticate = require('./middlewares/authenticate');
 
 const authRouter = require('./routes/auth');
 const biensRouter = require('./routes/biens');
@@ -12,6 +19,12 @@ const paiementsRouter = require('./routes/paiements');
 const quittancesRouter = require('./routes/quittances');
 
 const app = express();
+
+app.disable('x-powered-by');
+
+if (env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
 
 // Moteur de templates EJS
 app.set('view engine', 'ejs');
@@ -41,6 +54,9 @@ app.use(
 // Fichiers statiques (CSS, images, scripts externes servis depuis 'self')
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Limitation générale du débit de requêtes par IP
+app.use(generalLimiter);
+
 // Parsing des formulaires HTML avec limite de taille
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
@@ -57,28 +73,37 @@ app.use(
   })
 );
 
-// ============================================================================
-// TODO (Personne 1) : Configuration des sessions et de la protection CSRF
-// ----------------------------------------------------------------------------
-// Insérer ici dans l'ordre :
-//   1. cookie-parser (ex: app.use(cookieParser()))
-//   2. express-session + express-mysql-session (secret: env.SESSION_SECRET,
-//      cookie httpOnly, sameSite: 'lax', secure: env.NODE_ENV === 'production')
-//   3. csrf-csrf (doubleCsrf) — penser à traiter les routes webhook hors CSRF
-//   4. Middleware exposant req.session.user et csrfToken dans res.locals
-// ============================================================================
+// Gestion des sessions (store MySQL via express-mysql-session, inactivité 30 min, max absolu 8 h)
+app.use(sessionMiddleware);
+app.use(enforceAbsoluteSessionTimeout);
 
-// Valeurs par défaut dans res.locals tant que les sessions/CSRF ne sont pas branchés
+// Cookies et protection CSRF (cookie-parser doit être monté après express-session)
+app.use(cookieParserMiddleware);
+
+// Expose l'utilisateur courant avant le middleware CSRF pour lier le jeton à la session
 app.use((req, res, next) => {
-  res.locals.user = (req.session && req.session.user) || null;
-  res.locals.csrfToken = res.locals.csrfToken || null;
+  res.locals.user =
+    req.session && req.session.userId
+      ? { id: req.session.userId, role: req.session.role }
+      : null;
+  res.locals.csrfToken = null;
   next();
 });
+
+// Protection CSRF globale (exclut /paiements/webhook, expose res.locals.csrfToken)
+app.use(csrfProtection);
 
 // Page d'accueil
 app.get('/', (req, res) => {
   res.render('home', {
     title: 'Accueil — Gestion Locative',
+  });
+});
+
+// Tableau de bord protégé (liens adaptés au rôle)
+app.get('/dashboard', authenticate, (req, res) => {
+  res.render('dashboard', {
+    title: 'Tableau de bord — Gestion Locative',
   });
 });
 
@@ -108,10 +133,14 @@ app.use((err, req, res, next) => {
     console.error(`[${new Date().toISOString()}] Erreur ${statusCode}:`, err.message);
   }
 
-  const message =
-    statusCode >= 500
-      ? 'Une erreur interne est survenue. Veuillez réessayer ultérieurement.'
-      : err.publicMessage || 'La requête n’a pas pu être traitée.';
+  let message;
+  if (err.code === 'EBADCSRFTOKEN') {
+    message = 'Requête refusée : jeton de sécurité CSRF invalide ou expiré.';
+  } else if (statusCode >= 500) {
+    message = 'Une erreur interne est survenue. Veuillez réessayer ultérieurement.';
+  } else {
+    message = err.publicMessage || 'La requête n’a pas pu être traitée.';
+  }
 
   res.status(statusCode).render('error', {
     title: statusCode >= 500 ? 'Erreur serveur' : 'Erreur',

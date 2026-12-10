@@ -1,0 +1,53 @@
+<%- include('../partials/header') %>
+
+<section class="auth-card">
+  <h1>Connexion</h1>
+  <p class="auth-subtitle">Accédez à votre espace Gestion Locative.</p>
+
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div class="alert alert-success" role="status">
+      <p><%= success %></p>
+    </div>
+  <% } %>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-error" role="alert">
+      <p><%= error %></p>
+    </div>
+  <% } %>
+
+  <form action="/auth/login" method="POST" class="auth-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>">
+
+    <div class="form-group">
+      <label for="email">Adresse email</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        value="<%= typeof email !== 'undefined' ? email : '' %>"
+        autocomplete="email"
+        required
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="password">Mot de passe</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        autocomplete="current-password"
+        required
+      >
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+  </form>
+
+  <p class="auth-switch">
+    Pas encore de compte ? <a href="/auth/register">Créer un compte</a>
+  </p>
+</section>
+
+<%- include('../partials/footer') %>

@@ -17,9 +17,15 @@
 
           <% if (typeof user !== 'undefined' && user) { %>
             <% const role = String(user.role || '').toUpperCase(); %>
+            <li><a href="/dashboard">Tableau de bord</a></li>
 
-            <% if (role === 'PROPRIETAIRE' || role === 'GESTIONNAIRE' || role === 'BAILLEUR' || role === 'ADMIN') { %>
-              <li><a href="/biens">Biens</a></li>
+            <% if (role === 'PROPRIETAIRE') { %>
+              <li><a href="/biens">Mes biens</a></li>
+              <li><a href="/contrats">Contrats</a></li>
+              <li><a href="/paiements">Paiements</a></li>
+              <li><a href="/quittances">Quittances</a></li>
+            <% } else if (role === 'GESTIONNAIRE') { %>
+              <li><a href="/biens/gestion">Gestion des biens</a></li>
               <li><a href="/contrats">Contrats</a></li>
               <li><a href="/paiements">Paiements</a></li>
               <li><a href="/quittances">Quittances</a></li>
@@ -38,15 +44,13 @@
       <% if (typeof user !== 'undefined' && user) { %>
         <div class="user-menu">
           <span class="user-badge">
-            <%= user.nom || user.email %>
+            <%= user.nom || user.email || 'Mon compte' %>
             <% if (user.role) { %>
               <small>(<%= user.role %>)</small>
             <% } %>
           </span>
           <form action="/auth/logout" method="POST" class="logout-form">
-            <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
-              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <% } %>
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>">
             <button type="submit" class="btn btn-secondary btn-sm">Déconnexion</button>
           </form>
         </div>
