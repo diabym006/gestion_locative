@@ -1,0 +1,50 @@
+<%- include('../partials/header') %>
+
+<% const estLocataire = user && String(user.role).toUpperCase() === 'LOCATAIRE'; %>
+
+<section class="page-header">
+  <div>
+    <h1><%= estLocataire ? 'Mon contrat' : 'Contrats' %></h1>
+    <p class="page-subtitle"><%= contrats.length %> contrat(s)</p>
+  </div>
+  <% if (canCreate) { %>
+    <a href="/contrats/nouveau" class="btn btn-primary">+ Nouveau contrat</a>
+  <% } %>
+</section>
+
+<%- include('../partials/flash', { message, errors: [] }) %>
+
+<% if (contrats.length === 0) { %>
+  <p class="empty-state">Aucun contrat pour le moment.</p>
+<% } else { %>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Bien</th>
+          <% if (!estLocataire) { %><th>Locataire</th><% } %>
+          <th>Début</th>
+          <th>Fin</th>
+          <th>Loyer</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const c of contrats) { %>
+          <tr>
+            <td><%= c.property.adresse %>, <%= c.property.ville %></td>
+            <% if (!estLocataire) { %><td><%= c.tenant ? c.tenant.email : '' %></td><% } %>
+            <td><%= fmt.date(c.dateDebut) %></td>
+            <td><%= fmt.date(c.dateFin) %></td>
+            <td><%= fmt.montant(c.loyer) %></td>
+            <td><span class="badge badge-<%= String(c.statut).toLowerCase() %>"><%= fmt.statut(c.statut) %></span></td>
+            <td><a href="/contrats/<%= c.id %>">Voir</a></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,95 @@
+<%- include('../partials/header') %>
+
+<section class="page-header">
+  <div>
+    <h1><%= canCreate ? 'Biens gérés' : 'Mes biens' %></h1>
+    <p class="page-subtitle"><%= total %> bien(s)</p>
+  </div>
+  <% if (canCreate) { %>
+    <a href="/biens/nouveau" class="btn btn-primary">+ Ajouter un bien</a>
+  <% } %>
+</section>
+
+<%- include('../partials/flash', { message, errors: [] }) %>
+
+<form method="GET" action="/biens" class="filters" role="search">
+  <div class="form-group">
+    <label for="ville">Ville</label>
+    <input type="text" id="ville" name="ville" maxlength="120" value="<%= query.ville || '' %>">
+  </div>
+  <div class="form-group">
+    <label for="statut">Statut</label>
+    <select id="statut" name="statut">
+      <option value="">Tous</option>
+      <% for (const s of statuts) { %>
+        <option value="<%= s %>" <%= query.statut === s ? 'selected' : '' %>><%= fmt.statut(s) %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="sort">Trier par</label>
+    <select id="sort" name="sort">
+      <option value="createdAt" <%= query.sort === 'createdAt' ? 'selected' : '' %>>Date d'ajout</option>
+      <option value="loyer" <%= query.sort === 'loyer' ? 'selected' : '' %>>Loyer</option>
+      <option value="ville" <%= query.sort === 'ville' ? 'selected' : '' %>>Ville</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="order">Ordre</label>
+    <select id="order" name="order">
+      <option value="desc" <%= query.order === 'desc' ? 'selected' : '' %>>Décroissant</option>
+      <option value="asc" <%= query.order === 'asc' ? 'selected' : '' %>>Croissant</option>
+    </select>
+  </div>
+  <div class="filters-actions">
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+    <a href="/biens" class="btn btn-secondary">Réinitialiser</a>
+  </div>
+</form>
+
+<% if (biens.length === 0) { %>
+  <p class="empty-state">Aucun bien ne correspond à ces critères.</p>
+<% } else { %>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Adresse</th>
+          <th>Ville</th>
+          <th>Type</th>
+          <th>Loyer</th>
+          <th>Statut</th>
+          <th>Propriétaire</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const bien of biens) { %>
+          <tr>
+            <td><%= bien.adresse %></td>
+            <td><%= bien.ville %></td>
+            <td><%= bien.type %></td>
+            <td><%= fmt.montant(bien.loyer) %></td>
+            <td><span class="badge badge-<%= String(bien.statut).toLowerCase() %>"><%= fmt.statut(bien.statut) %></span></td>
+            <td><%= bien.owner ? bien.owner.email : '' %></td>
+            <td><a href="/biens/<%= bien.id %>">Voir</a></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if (pages > 1) { %>
+    <nav class="pagination" aria-label="Pagination">
+      <% if (page > 1) { %>
+        <a href="<%= lienPage(page - 1) %>" class="btn btn-secondary btn-sm">← Précédente</a>
+      <% } %>
+      <span>Page <%= page %> sur <%= pages %></span>
+      <% if (page < pages) { %>
+        <a href="<%= lienPage(page + 1) %>" class="btn btn-secondary btn-sm">Suivante →</a>
+      <% } %>
+    </nav>
+  <% } %>
+<% } %>
+
+<%- include('../partials/footer') %>

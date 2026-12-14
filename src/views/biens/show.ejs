@@ -1,0 +1,56 @@
+<%- include('../partials/header') %>
+
+<p><a href="/biens">← Retour à la liste</a></p>
+
+<%- include('../partials/flash', { message, errors: [] }) %>
+
+<section class="entity-card">
+  <div class="page-header">
+    <div>
+      <h1><%= bien.adresse %></h1>
+      <p class="page-subtitle"><%= bien.ville %> · <%= bien.type %></p>
+    </div>
+    <span class="badge badge-<%= String(bien.statut).toLowerCase() %>"><%= fmt.statut(bien.statut) %></span>
+  </div>
+
+  <dl class="detail-list">
+    <dt>Loyer mensuel</dt><dd><%= fmt.montant(bien.loyer) %></dd>
+    <dt>Propriétaire</dt><dd><%= bien.owner ? bien.owner.email : '' %></dd>
+    <dt>Gestionnaire</dt><dd><%= bien.manager ? bien.manager.email : '—' %></dd>
+    <dt>Ajouté le</dt><dd><%= fmt.date(bien.createdAt) %></dd>
+  </dl>
+
+  <% if (canEdit) { %>
+    <div class="actions">
+      <a href="/biens/<%= bien.id %>/modifier" class="btn btn-primary">Modifier</a>
+      <a href="/biens/<%= bien.id %>/supprimer" class="btn btn-danger">Supprimer</a>
+    </div>
+  <% } %>
+</section>
+
+<section class="entity-card">
+  <h2>Contrats de ce bien</h2>
+  <% if (!bien.leases || bien.leases.length === 0) { %>
+    <p class="empty-state">Aucun contrat pour ce bien.</p>
+  <% } else { %>
+    <table class="data-table">
+      <thead>
+        <tr><th>Locataire</th><th>Début</th><th>Fin</th><th>Loyer</th><th>Statut</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% for (const c of bien.leases) { %>
+          <tr>
+            <td><%= c.tenant ? c.tenant.email : '' %></td>
+            <td><%= fmt.date(c.dateDebut) %></td>
+            <td><%= fmt.date(c.dateFin) %></td>
+            <td><%= fmt.montant(c.loyer) %></td>
+            <td><span class="badge badge-<%= String(c.statut).toLowerCase() %>"><%= fmt.statut(c.statut) %></span></td>
+            <td><a href="/contrats/<%= c.id %>">Voir</a></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>
