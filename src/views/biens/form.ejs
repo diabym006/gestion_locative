@@ -1,0 +1,65 @@
+<%- include('../partials/header') %>
+
+<p><a href="/biens">← Retour à la liste</a></p>
+
+<section class="entity-card form-card">
+  <h1><%= isEdit ? 'Modifier le bien' : 'Ajouter un bien' %></h1>
+
+  <%- include('../partials/flash', { message: null, errors: (typeof errors !== 'undefined' ? errors : []) }) %>
+
+  <% const v = (typeof values !== 'undefined' && values) ? values : {}; %>
+
+  <form method="POST" action="<%= formAction %>" class="entity-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>">
+    <% if (isEdit) { %>
+      <input type="hidden" name="_method" value="PUT">
+    <% } %>
+
+    <div class="form-group">
+      <label for="adresse">Adresse</label>
+      <input type="text" id="adresse" name="adresse" maxlength="255" required value="<%= v.adresse || '' %>">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="ville">Ville</label>
+        <input type="text" id="ville" name="ville" maxlength="120" required value="<%= v.ville || '' %>">
+      </div>
+      <div class="form-group">
+        <label for="type">Type</label>
+        <select id="type" name="type" required>
+          <% for (const t of types) { %>
+            <option value="<%= t %>" <%= v.type === t ? 'selected' : '' %>><%= t %></option>
+          <% } %>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="loyer">Loyer mensuel (FCFA)</label>
+        <input type="number" id="loyer" name="loyer" min="1" step="0.01" required value="<%= v.loyer || '' %>">
+      </div>
+      <div class="form-group">
+        <label for="ownerId">Propriétaire</label>
+        <select id="ownerId" name="ownerId" required>
+          <option value="">— Choisir —</option>
+          <% for (const proprio of owners) { %>
+            <option value="<%= proprio.id %>" <%= String(v.ownerId) === String(proprio.id) ? 'selected' : '' %>><%= proprio.email %></option>
+          <% } %>
+        </select>
+      </div>
+    </div>
+
+    <% if (owners.length === 0) { %>
+      <p class="form-hint">Aucun compte PROPRIETAIRE n'existe encore : créez-en un avant d'ajouter un bien.</p>
+    <% } %>
+
+    <div class="actions">
+      <button type="submit" class="btn btn-primary"><%= isEdit ? 'Enregistrer' : 'Créer le bien' %></button>
+      <a href="/biens" class="btn btn-secondary">Annuler</a>
+    </div>
+  </form>
+</section>
+
+<%- include('../partials/footer') %>

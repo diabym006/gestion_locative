@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+
+<section class="entity-card form-card">
+  <h1>Supprimer le contrat n° <%= contrat.id %></h1>
+  <p><%= contrat.property.adresse %>, <%= contrat.property.ville %> — <%= contrat.tenant ? contrat.tenant.email : '' %></p>
+
+  <% if (error) { %>
+    <div class="alert alert-error" role="alert"><p><%= error %></p></div>
+    <a href="/contrats/<%= contrat.id %>" class="btn btn-secondary">Retour au contrat</a>
+  <% } else { %>
+    <div class="alert alert-error" role="alert">
+      <p>Cette action est définitive. Un contrat qui a des paiements ne peut pas être supprimé : il faut le terminer.</p>
+    </div>
+    <form method="POST" action="/contrats/<%= contrat.id %>" class="actions">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>">
+      <input type="hidden" name="_method" value="DELETE">
+      <button type="submit" class="btn btn-danger">Oui, supprimer</button>
+      <a href="/contrats/<%= contrat.id %>" class="btn btn-secondary">Annuler</a>
+    </form>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+
+<section class="entity-card form-card">
+  <h1>Supprimer le bien</h1>
+  <p><strong><%= bien.adresse %></strong>, <%= bien.ville %></p>
+
+  <% if (nbContrats > 0) { %>
+    <div class="alert alert-error" role="alert">
+      <p>Ce bien a <%= nbContrats %> contrat(s) : il ne peut pas être supprimé, pour conserver l'historique des contrats et des paiements.</p>
+    </div>
+    <a href="/biens/<%= bien.id %>" class="btn btn-secondary">Retour au bien</a>
+  <% } else { %>
+    <div class="alert alert-error" role="alert">
+      <p>Cette action est définitive. Voulez-vous vraiment supprimer ce bien ?</p>
+    </div>
+    <form method="POST" action="/biens/<%= bien.id %>" class="actions">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>">
+      <input type="hidden" name="_method" value="DELETE">
+      <button type="submit" class="btn btn-danger">Oui, supprimer</button>
+      <a href="/biens/<%= bien.id %>" class="btn btn-secondary">Annuler</a>
+    </form>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>

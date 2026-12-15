@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+
+<p><a href="/contrats">← Retour aux contrats</a></p>
+
+<%- include('../partials/flash', { message, errors: error ? [error] : [] }) %>
+
+<section class="entity-card">
+  <div class="page-header">
+    <div>
+      <h1>Contrat n° <%= contrat.id %></h1>
+      <p class="page-subtitle"><%= contrat.property.adresse %>, <%= contrat.property.ville %></p>
+    </div>
+    <span class="badge badge-<%= String(contrat.statut).toLowerCase() %>"><%= fmt.statut(contrat.statut) %></span>
+  </div>
+
+  <dl class="detail-list">
+    <dt>Locataire</dt><dd><%= contrat.tenant ? contrat.tenant.email : '' %></dd>
+    <dt>Propriétaire</dt><dd><%= contrat.property.owner ? contrat.property.owner.email : '' %></dd>
+    <dt>Début</dt><dd><%= fmt.date(contrat.dateDebut) %></dd>
+    <dt>Fin</dt><dd><%= fmt.date(contrat.dateFin) %></dd>
+    <dt>Loyer mensuel</dt><dd><%= fmt.montant(contrat.loyer) %></dd>
+    <dt>Caution</dt><dd><%= fmt.montant(contrat.caution) %></dd>
+  </dl>
+
+  <% if (canEdit) { %>
+    <div class="actions">
+      <a href="/contrats/<%= contrat.id %>/modifier" class="btn btn-primary">Modifier</a>
+      <% if (contrat.statut === 'ACTIF') { %>
+        <form method="POST" action="/contrats/<%= contrat.id %>/terminer" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' && csrfToken ? csrfToken : '' %>">
+          <button type="submit" class="btn btn-secondary">Terminer le contrat</button>
+        </form>
+      <% } %>
+      <a href="/contrats/<%= contrat.id %>/supprimer" class="btn btn-danger">Supprimer</a>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>
