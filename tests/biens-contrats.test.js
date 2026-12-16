@@ -217,6 +217,7 @@ describe('Biens et contrats — contrôle d’accès, validation et IDOR', () =>
       _csrf: csrf, propertyId: '3', tenantId: '6',
       dateDebut: '2027-01-01', dateFin: '2027-12-31', loyer: '60000', caution: '120000',
     });
+
     expect(res.status).toBe(302);
     expect(fake.db.property.find((p) => p.id === 3).statut).toBe('LOUE');
 
@@ -226,6 +227,22 @@ describe('Biens et contrats — contrôle d’accès, validation et IDOR', () =>
     expect(fin.status).toBe(302);
     expect(fake.db.property.find((p) => p.id === 3).statut).toBe('LIBRE');
     expect(fake.db.lease.find((l) => l.id === contrat.id).statut).toBe('TERMINE');
+  });
+
+  test('journalise la modification d’un contrat', async () => {
+    const agent = agents.gest1;
+    const csrf = await csrfOf(agent);
+    const response = await agent.post('/contrats/1').type('form').send({
+      _method: 'PUT',
+      _csrf: csrf,
+      dateDebut: '2026-01-01',
+      dateFin: '2026-12-31',
+      loyer: '155000',
+      caution: '300000',
+    });
+
+    expect(response.status).toBe(302);
+    expect(fake.db.auditLog.some((entry) => entry.action === 'CONTRAT_MODIFIE' && entry.entiteId === 1)).toBe(true);
   });
 
   test('(17) un contrat qui a des paiements ne peut pas être supprimé (409)', async () => {

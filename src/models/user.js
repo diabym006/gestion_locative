@@ -36,18 +36,20 @@ async function findByEmail(email) {
 
 /**
  * Crée un nouvel utilisateur (le rôle est forcé côté serveur).
- * @param {{ email: string, passwordHash: string, role?: 'PROPRIETAIRE'|'GESTIONNAIRE'|'LOCATAIRE' }} data
+ * @param {{ nom?: string, email: string, passwordHash: string, role?: 'PROPRIETAIRE'|'GESTIONNAIRE'|'LOCATAIRE' }} data
  */
-async function create({ email, passwordHash, role = 'LOCATAIRE' }) {
+async function create({ nom, email, passwordHash, role = 'LOCATAIRE' }) {
   const normalizedEmail = email.trim().toLowerCase();
   return prisma.user.create({
     data: {
       email: normalizedEmail,
+      nom,
       passwordHash,
       role,
     },
     select: {
       id: true,
+      nom: true,
       email: true,
       role: true,
       createdAt: true,

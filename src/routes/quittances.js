@@ -1,7 +1,12 @@
 const express = require('express');
+const authenticate = require('../middlewares/authenticate');
+const authorize = require('../middlewares/authorize');
+const receiptController = require('../controllers/receiptController');
 
 const router = express.Router();
+const access = [authenticate, authorize('LOCATAIRE', 'GESTIONNAIRE', 'PROPRIETAIRE')];
 
-// TODO : Implémenter les routes de génération et téléchargement des quittances PDF (/quittances)
+router.get('/', ...access, receiptController.index);
+router.get('/:id/telecharger', ...access, receiptController.download);
 
 module.exports = router;

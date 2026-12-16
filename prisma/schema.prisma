@@ -31,6 +31,7 @@ enum PaymentStatus {
 
 model User {
   id           Int       @id @default(autoincrement())
+  nom          String?   @db.VarChar(191)
   email        String    @unique @db.VarChar(191)
   passwordHash String    @db.VarChar(255)
   role         Role
@@ -87,6 +88,7 @@ model Payment {
   id            Int           @id @default(autoincrement())
   leaseId       Int
   montant       Decimal       @db.Decimal(12, 2)
+  periode       String        @db.VarChar(7)
   statut        PaymentStatus @default(EN_ATTENTE)
   transactionId String        @unique @db.VarChar(191)
   createdAt     DateTime      @default(now())
@@ -96,6 +98,7 @@ model Payment {
   receipt Receipt?
 
   @@index([leaseId])
+  @@index([leaseId, periode, statut])
   @@index([statut])
 }
 

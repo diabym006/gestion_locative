@@ -1,0 +1,2 @@
+ALTER TABLE `User`
+    ADD COLUMN `nom` VARCHAR(191) NULL;

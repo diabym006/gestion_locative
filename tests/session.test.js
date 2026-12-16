@@ -8,6 +8,10 @@ jest.mock('../src/models/user', () => ({
   resetFailedLogins: jest.fn(),
   updatePasswordHash: jest.fn(),
 }));
+jest.mock('../src/services/audit', () => ({
+  log: jest.fn().mockResolvedValue(null),
+  listRecent: jest.fn().mockResolvedValue([]),
+}));
 
 const userModel = require('../src/models/user');
 const {

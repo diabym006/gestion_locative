@@ -9,14 +9,16 @@ const {
   enforceAbsoluteSessionTimeout,
 } = require('./config/session');
 const { cookieParserMiddleware, csrfProtection } = require('./middlewares/csrf');
-const { generalLimiter } = require('./middlewares/rateLimit');
+const { generalLimiter, webhookLimiter } = require('./middlewares/rateLimit');
 const authenticate = require('./middlewares/authenticate');
+const paymentController = require('./controllers/paymentController');
 
 const authRouter = require('./routes/auth');
 const biensRouter = require('./routes/biens');
 const contratsRouter = require('./routes/contrats');
 const paiementsRouter = require('./routes/paiements');
 const quittancesRouter = require('./routes/quittances');
+const auditRouter = require('./routes/audit');
 
 const app = express();
 
@@ -56,6 +58,14 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Limitation générale du débit de requêtes par IP
 app.use(generalLimiter);
+
+// Le webhook est authentifié par signature et ne dépend ni de la session ni du CSRF.
+app.post(
+  '/paiements/webhook',
+  webhookLimiter,
+  express.raw({ type: 'application/json', limit: '10kb' }),
+  paymentController.webhook
+);
 
 // Parsing des formulaires HTML avec limite de taille
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
@@ -113,6 +123,7 @@ app.use('/biens', biensRouter);
 app.use('/contrats', contratsRouter);
 app.use('/paiements', paiementsRouter);
 app.use('/quittances', quittancesRouter);
+app.use('/audit', auditRouter);
 
 // Gestionnaire 404 (route non trouvée)
 app.use((req, res) => {

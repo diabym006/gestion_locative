@@ -1,0 +1,71 @@
+<%- include('../partials/header') %>
+
+<section class="page-header">
+  <div>
+    <h1><%= canPay ? 'Mes paiements' : 'Suivi des paiements' %></h1>
+    <p class="page-subtitle"><%= contrats.length %> contrat(s)</p>
+  </div>
+</section>
+
+<%- include('../partials/flash', { message, errors: [] }) %>
+
+<% if (autoRefreshSeconds) { %>
+  <p role="status">Suivi en cours : cette page s’actualise toutes les <%= autoRefreshSeconds %> secondes tant qu’un paiement est en attente.</p>
+<% } %>
+
+<% if (contrats.length === 0) { %>
+  <p class="empty-state">Aucun contrat pour le moment.</p>
+<% } else { %>
+  <% for (const contrat of contrats) { %>
+    <% const pending = contrat.payments.some((payment) => payment.periode === periodeCourante && payment.statut === 'EN_ATTENTE'); %>
+    <section class="entity-card">
+      <h2><%= contrat.property.adresse %>, <%= contrat.property.ville %></h2>
+      <dl class="detail-list">
+        <dt>Période du loyer</dt><dd><%= periodeCourante %></dd>
+        <dt>Loyer mensuel</dt><dd><%= fmt.montant(contrat.loyer) %></dd>
+        <dt>Statut du contrat</dt><dd><%= fmt.statut(contrat.statut) %></dd>
+      </dl>
+
+      <% if (canPay && contrat.statut === 'ACTIF') { %>
+        <% if (pending) { %>
+          <p role="status">Un paiement est en attente pour cette période. Son statut sera actualisé automatiquement.</p>
+        <% } else { %>
+          <a class="btn btn-primary" href="/paiements/nouveau?leaseId=<%= contrat.id %>">Payer</a>
+        <% } %>
+      <% } %>
+
+      <h3>Historique des paiements</h3>
+      <% if (contrat.payments.length === 0) { %>
+        <p>Aucun paiement enregistré.</p>
+      <% } else { %>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Période</th><th>Date</th><th>Montant</th><th>Statut</th><th>Transaction</th><th>Quittance</th></tr>
+            </thead>
+            <tbody>
+              <% for (const payment of contrat.payments) { %>
+                <tr>
+                  <td><%= payment.periode %></td>
+                  <td><%= fmt.date(payment.createdAt) %></td>
+                  <td><%= fmt.montant(payment.montant) %></td>
+                  <td><span class="badge badge-<%= String(payment.statut).toLowerCase() %>"><%= fmt.statut(payment.statut) %></span></td>
+                  <td><%= payment.transactionId %></td>
+                  <td>
+                    <% if (payment.receipt) { %>
+                      <a href="/quittances/<%= payment.receipt.id %>/telecharger">Télécharger</a>
+                    <% } else { %>
+                      —
+                    <% } %>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+  <% } %>
+<% } %>
+
+<%- include('../partials/footer') %>

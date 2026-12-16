@@ -3,6 +3,7 @@ const { LeaseError } = require('../models/lease');
 const { leaseScope, leaseEditScope, canEditLease } = require('../services/accessPolicy');
 const { parseId } = require('./propertyController');
 const { flash } = require('../utils/format');
+const audit = require('../services/audit');
 
 const MESSAGE_INTROUVABLE = "Ce contrat n'existe pas ou vous n'y avez pas accès.";
 
@@ -105,12 +106,14 @@ function edit(req, res) {
 
 async function update(req, res) {
   await leaseModel.update(req.lease.id, req.body);
+  await audit.log(req, 'CONTRAT_MODIFIE', 'Lease', req.lease.id);
   return res.redirect(`/contrats/${req.lease.id}?ok=contrat_modifie`);
 }
 
 async function terminate(req, res) {
   try {
     await leaseModel.terminate(req.lease);
+    await audit.log(req, 'CONTRAT_TERMINE', 'Lease', req.lease.id);
     return res.redirect(`/contrats/${req.lease.id}?ok=contrat_termine`);
   } catch (err) {
     if (!(err instanceof LeaseError)) throw err;

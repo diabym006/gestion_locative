@@ -1,0 +1,34 @@
+<%- include('../partials/header') %>
+
+<section class="page-header">
+  <div>
+    <h1><%= user && user.role === 'LOCATAIRE' ? 'Mes quittances' : 'Quittances' %></h1>
+    <p class="page-subtitle"><%= quittances.length %> quittance(s)</p>
+  </div>
+</section>
+
+<% if (quittances.length === 0) { %>
+  <p class="empty-state">Aucune quittance disponible pour le moment.</p>
+<% } else { %>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr><th>Période</th><th>Locataire</th><th>Bien</th><th>Montant</th><th>Date du paiement</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% for (const receipt of quittances) { const payment = receipt.payment; %>
+          <tr>
+            <td><%= payment.periode %></td>
+            <td><%= payment.lease.tenant.nom || payment.lease.tenant.email %></td>
+            <td><%= payment.lease.property.adresse %>, <%= payment.lease.property.ville %></td>
+            <td><%= format.montant(payment.montant) %></td>
+            <td><%= format.date(payment.paidAt) %></td>
+            <td><a class="btn btn-secondary btn-sm" href="/quittances/<%= receipt.id %>/telecharger">Télécharger le PDF</a></td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

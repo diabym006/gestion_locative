@@ -1,4 +1,5 @@
 const rateLimit = require('express-rate-limit');
+const audit = require('../services/audit');
 
 /**
  * Limiteur strict pour POST /auth/login : 10 requêtes par fenêtre de 15 minutes par IP.
@@ -14,6 +15,21 @@ const loginLimiter = rateLimit({
       statusCode: 429,
       message: 'Trop de tentatives de connexion depuis cette adresse IP. Veuillez réessayer dans 15 minutes.',
     });
+  },
+});
+
+const webhookLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: async (req, res, next) => {
+    try {
+      await audit.log(req, 'WEBHOOK_REJETE', 'Payment', null);
+      res.status(429).json({ error: 'Trop de notifications de paiement. Veuillez réessayer plus tard.' });
+    } catch (err) {
+      next(err);
+    }
   },
 });
 
@@ -36,5 +52,6 @@ const generalLimiter = rateLimit({
 
 module.exports = {
   loginLimiter,
+  webhookLimiter,
   generalLimiter,
 };

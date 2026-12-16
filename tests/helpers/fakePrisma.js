@@ -10,12 +10,12 @@ let db;
 function seed() {
   db = {
     user: [
-      { id: 1, email: 'gest1@test.ml', role: 'GESTIONNAIRE' },
-      { id: 2, email: 'gest2@test.ml', role: 'GESTIONNAIRE' },
-      { id: 3, email: 'proprioa@test.ml', role: 'PROPRIETAIRE' },
-      { id: 4, email: 'propriob@test.ml', role: 'PROPRIETAIRE' },
-      { id: 5, email: 'loca@test.ml', role: 'LOCATAIRE' },
-      { id: 6, email: 'locb@test.ml', role: 'LOCATAIRE' },
+      { id: 1, nom: 'Gestionnaire Un', email: 'gest1@test.ml', role: 'GESTIONNAIRE' },
+      { id: 2, nom: 'Gestionnaire Deux', email: 'gest2@test.ml', role: 'GESTIONNAIRE' },
+      { id: 3, nom: 'Propriétaire A', email: 'proprioa@test.ml', role: 'PROPRIETAIRE' },
+      { id: 4, nom: 'Propriétaire B', email: 'propriob@test.ml', role: 'PROPRIETAIRE' },
+      { id: 5, nom: 'Locataire A', email: 'loca@test.ml', role: 'LOCATAIRE' },
+      { id: 6, nom: 'Locataire B', email: 'locb@test.ml', role: 'LOCATAIRE' },
     ],
     property: [
       { id: 1, ownerId: 3, managerId: 1, adresse: 'Rue A ACI 2000', ville: 'Bamako', type: 'Appartement', loyer: 150000, statut: 'LOUE', createdAt: new Date('2026-12-01') },
@@ -26,8 +26,19 @@ function seed() {
       { id: 1, propertyId: 1, tenantId: 5, dateDebut: new Date('2026-01-01'), dateFin: new Date('2026-12-31'), loyer: 150000, caution: 300000, statut: 'ACTIF' },
     ],
     payment: [
-      { id: 1, leaseId: 1, montant: 150000, statut: 'PAYE' },
+      {
+        id: 1,
+        leaseId: 1,
+        montant: 150000,
+        periode: new Date().toISOString().slice(0, 7),
+        statut: 'PAYE',
+        transactionId: 'transaction-passee',
+        createdAt: new Date(),
+        paidAt: new Date(),
+      },
     ],
+    receipt: [],
+    auditLog: [],
   };
 }
 
@@ -40,6 +51,8 @@ function match(table, rec, where) {
     if (key === 'AND') return value.every((w) => match(table, rec, w));
     if (key === 'OR') return value.some((w) => match(table, rec, w));
     if (table === 'lease' && key === 'property') return match('property', find('property', rec.propertyId), value);
+    if (table === 'payment' && key === 'lease') return match('lease', find('lease', rec.leaseId), value);
+    if (table === 'receipt' && key === 'payment') return match('payment', find('payment', rec.paymentId), value);
     if (value && typeof value === 'object' && !(value instanceof Date)) {
       if ('contains' in value) return String(rec[key]).toLowerCase().includes(String(value.contains).toLowerCase());
       if ('equals' in value) return rec[key] === value.equals;
@@ -51,7 +64,7 @@ function match(table, rec, where) {
 
 const publicUser = (id) => {
   const u = find('user', id);
-  return u ? { id: u.id, email: u.email } : null;
+  return u ? { id: u.id, nom: u.nom, email: u.email } : null;
 };
 
 /** Ajoute les relations dont les vues ont besoin. */
@@ -67,6 +80,22 @@ function withRelations(table, rec) {
     const p = find('property', rec.propertyId);
     copy.property = p ? { ...p, owner: publicUser(p.ownerId) } : null;
     copy.tenant = publicUser(rec.tenantId);
+    copy.payments = db.payment
+      .filter((payment) => payment.leaseId === rec.id)
+      .map((payment) => ({
+        ...payment,
+        receipt: db.receipt.find((receipt) => receipt.paymentId === payment.id) || null,
+      }));
+  }
+  if (table === 'payment') {
+    copy.lease = withRelations('lease', find('lease', rec.leaseId));
+    copy.receipt = db.receipt.find((receipt) => receipt.paymentId === rec.id) || null;
+  }
+  if (table === 'receipt') {
+    copy.payment = withRelations('payment', find('payment', rec.paymentId));
+  }
+  if (table === 'auditLog') {
+    copy.user = rec.userId ? publicUser(rec.userId) : null;
   }
   return copy;
 }
@@ -90,11 +119,22 @@ function delegate(table) {
       return rows.slice(skip, take ? skip + take : undefined).map((r) => withRelations(table, r));
     },
     findFirst: async ({ where } = {}) => withRelations(table, db[table].find((r) => match(table, r, where))),
+    findUnique: async ({ where } = {}) => withRelations(table, db[table].find((r) => match(table, r, where))),
     count: async ({ where } = {}) => db[table].filter((r) => match(table, r, where)).length,
     create: async ({ data }) => {
       const rec = { id: nextId(table), createdAt: new Date(), ...data };
       db[table].push(rec);
       return { ...rec };
+    },
+    upsert: async ({ where, create, update }) => {
+      let rec = db[table].find((item) => match(table, item, where));
+      if (rec) {
+        Object.assign(rec, update);
+      } else {
+        rec = { id: nextId(table), createdAt: new Date(), ...create };
+        db[table].push(rec);
+      }
+      return withRelations(table, rec);
     },
     update: async ({ where, data }) => {
       const rec = find(table, where.id);
@@ -120,6 +160,9 @@ const prisma = {
   property: delegate('property'),
   lease: delegate('lease'),
   payment: delegate('payment'),
+  receipt: delegate('receipt'),
+  auditLog: delegate('auditLog'),
+  $queryRaw: async () => [],
   $transaction: async (arg) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg)),
 };
 

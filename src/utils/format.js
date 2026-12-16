@@ -25,6 +25,9 @@ const STATUTS = {
   LOUE: 'Loué',
   ACTIF: 'Actif',
   TERMINE: 'Terminé',
+  EN_ATTENTE: 'En attente',
+  PAYE: 'Payé',
+  ECHEC: 'Échec',
 };
 
 function statut(valeur) {
@@ -43,6 +46,7 @@ const MESSAGES = {
   contrat_modifie: 'Contrat modifié.',
   contrat_termine: 'Contrat terminé : le bien est de nouveau libre.',
   contrat_supprime: 'Contrat supprimé.',
+  paiement_initie: 'Paiement transmis à l’opérateur mobile money.',
 };
 
 function flash(query) {

@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= typeof title !== 'undefined' ? title : 'Gestion Locative' %></title>
+  <% if (typeof autoRefreshSeconds === 'number' && autoRefreshSeconds > 0) { %>
+    <meta http-equiv="refresh" content="<%= autoRefreshSeconds %>">
+  <% } %>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -29,6 +32,7 @@
               <li><a href="/contrats">Contrats</a></li>
               <li><a href="/paiements">Paiements</a></li>
               <li><a href="/quittances">Quittances</a></li>
+              <li><a href="/audit">Journaux</a></li>
             <% } else if (role === 'LOCATAIRE') { %>
               <li><a href="/contrats">Mon contrat</a></li>
               <li><a href="/paiements">Mes paiements</a></li>

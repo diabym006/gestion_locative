@@ -4,6 +4,10 @@ const ejs = require('ejs');
 const path = require('node:path');
 
 const PasswordHasher = require('../src/services/PasswordHasher');
+jest.mock('../src/services/audit', () => ({
+  log: jest.fn().mockResolvedValue(null),
+  listRecent: jest.fn().mockResolvedValue([]),
+}));
 
 // Base d'utilisateurs simulée en mémoire pour tester tout le flux Express + session + CSRF sans MySQL live
 const mockUsers = new Map();

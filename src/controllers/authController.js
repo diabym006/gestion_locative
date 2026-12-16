@@ -3,12 +3,18 @@ const env = require('../config/env');
 const { clearSessionCookie } = require('../config/session');
 const PasswordHasher = require('../services/PasswordHasher');
 const userModel = require('../models/user');
+const audit = require('../services/audit');
 
 const passwordHasher = new PasswordHasher({ iterations: env.PBKDF2_ITERATIONS });
 
 const INVALID_CREDENTIALS_MESSAGE = 'Email ou mot de passe incorrect.';
 
 const registerSchema = z.object({
+  nom: z
+    .string({ error: 'Le nom est requis.' })
+    .trim()
+    .min(2, 'Le nom doit contenir au moins 2 caractères.')
+    .max(191, 'Le nom ne doit pas dépasser 191 caractères.'),
   email: z
     .string({ error: "L'adresse email est requise." })
     .trim()
@@ -76,6 +82,7 @@ function showRegister(req, res) {
 async function register(req, res, next) {
   try {
     const parsed = registerSchema.safeParse({
+      nom: req.body?.nom,
       email: req.body?.email,
       password: req.body?.password,
     });
@@ -87,11 +94,12 @@ async function register(req, res, next) {
       return res.status(400).render('auth/register', {
         title: 'Inscription — Gestion Locative',
         errors,
+        nom: typeof req.body?.nom === 'string' ? req.body.nom.trim() : '',
         email: submittedEmail,
       });
     }
 
-    const { email, password } = parsed.data;
+    const { nom, email, password } = parsed.data;
     const passwordHash = await passwordHasher.hash(password);
 
     const existing = await userModel.findByEmail(email);
@@ -99,12 +107,14 @@ async function register(req, res, next) {
       return res.status(409).render('auth/register', {
         title: 'Inscription — Gestion Locative',
         errors: ["Impossible de finaliser l'inscription avec cette adresse email."],
+        nom,
         email,
       });
     }
 
     // Le rôle est toujours forcé côté serveur à LOCATAIRE (jamais lu depuis req.body)
     await userModel.create({
+      nom,
       email,
       passwordHash,
       role: 'LOCATAIRE',
@@ -116,6 +126,7 @@ async function register(req, res, next) {
       return res.status(409).render('auth/register', {
         title: 'Inscription — Gestion Locative',
         errors: ["Impossible de finaliser l'inscription avec cette adresse email."],
+        nom: typeof req.body?.nom === 'string' ? req.body.nom.trim() : '',
         email: typeof req.body?.email === 'string' ? req.body.email.trim() : '',
       });
     }
@@ -143,6 +154,8 @@ async function login(req, res, next) {
     const submittedEmail = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
 
     if (!parsed.success) {
+      req.auditUserId = null;
+      await audit.log(req, 'CONNEXION_ECHOUEE', 'User', null);
       return res.status(400).render('auth/login', {
         title: 'Connexion — Gestion Locative',
         error: INVALID_CREDENTIALS_MESSAGE,
@@ -157,6 +170,8 @@ async function login(req, res, next) {
     if (!user) {
       // Calcul factice pour éviter la fuite d'information par analyse temporelle
       await passwordHasher.verifyDummy(password);
+      req.auditUserId = null;
+      await audit.log(req, 'CONNEXION_ECHOUEE', 'User', null);
       return res.status(401).render('auth/login', {
         title: 'Connexion — Gestion Locative',
         error: INVALID_CREDENTIALS_MESSAGE,
@@ -168,6 +183,8 @@ async function login(req, res, next) {
     const now = new Date();
     if (user.lockedUntil && user.lockedUntil > now) {
       await passwordHasher.verifyDummy(password);
+      req.auditUserId = user.id;
+      await audit.log(req, 'CONNEXION_ECHOUEE', 'User', user.id);
       return res.status(423).render('auth/login', {
         title: 'Connexion — Gestion Locative',
         error:
@@ -181,6 +198,8 @@ async function login(req, res, next) {
     if (!isValid) {
       const updated = await userModel.recordFailedLogin(user.id);
       const isNowLocked = updated && updated.lockedUntil && updated.lockedUntil > new Date();
+      req.auditUserId = user.id;
+      await audit.log(req, 'CONNEXION_ECHOUEE', 'User', user.id);
 
       return res.status(isNowLocked ? 423 : 401).render('auth/login', {
         title: 'Connexion — Gestion Locative',
@@ -202,6 +221,8 @@ async function login(req, res, next) {
     }
 
     await establishSession(req, user);
+    req.auditUserId = user.id;
+    await audit.log(req, 'CONNEXION_REUSSIE', 'User', user.id);
 
     return res.redirect('/dashboard');
   } catch (err) {

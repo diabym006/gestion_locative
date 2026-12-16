@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+
+<section class="page-header">
+  <div>
+    <h1>Nouveau paiement</h1>
+    <p class="page-subtitle"><%= contrat.property.adresse %>, <%= contrat.property.ville %></p>
+  </div>
+</section>
+
+<section class="entity-card">
+  <h2>Récapitulatif du loyer</h2>
+  <dl class="detail-list">
+    <dt>Période</dt><dd><%= periodeCourante %></dd>
+    <dt>Montant à payer</dt><dd><%= fmt.montant(contrat.loyer) %></dd>
+  </dl>
+
+  <% if (pending) { %>
+    <p role="status">Un paiement est déjà en attente pour cette période. Le statut sera actualisé automatiquement.</p>
+    <a class="btn btn-secondary" href="/paiements">Voir le suivi</a>
+  <% } else { %>
+    <form method="POST" action="/paiements">
+      <input type="hidden" name="_csrf" value="<%= csrfToken || '' %>">
+      <input type="hidden" name="leaseId" value="<%= contrat.id %>">
+      <button type="submit" class="btn btn-primary">Payer</button>
+      <a class="btn btn-secondary" href="/paiements">Annuler</a>
+    </form>
+  <% } %>
+</section>
+
+<%- include('../partials/footer') %>
