@@ -96,8 +96,17 @@ async function create(req, res) {
 }
 
 function edit(req, res) {
+  if (req.lease.statut !== 'ACTIF') {
+    return res.status(409).render('contrats/show', {
+      title: `Contrat n° ${req.lease.id} — Gestion Locative`,
+      contrat: req.lease,
+      canEdit: false,
+      message: null,
+      error: 'Un contrat terminé ne peut pas être modifié.',
+    });
+  }
   const { dateDebut, dateFin, loyer, caution } = req.lease;
-  res.render('contrats/form', {
+  return res.render('contrats/form', {
     title: 'Modifier le contrat — Gestion Locative',
     values: { dateDebut, dateFin, loyer: Number(loyer), caution: Number(caution) },
     errors: [],
@@ -105,6 +114,15 @@ function edit(req, res) {
 }
 
 async function update(req, res) {
+  if (req.lease.statut !== 'ACTIF') {
+    return res.status(409).render('contrats/show', {
+      title: `Contrat n° ${req.lease.id} — Gestion Locative`,
+      contrat: req.lease,
+      canEdit: false,
+      message: null,
+      error: 'Un contrat terminé ne peut pas être modifié.',
+    });
+  }
   await leaseModel.update(req.lease.id, req.body);
   await audit.log(req, 'CONTRAT_MODIFIE', 'Lease', req.lease.id);
   return res.redirect(`/contrats/${req.lease.id}?ok=contrat_modifie`);

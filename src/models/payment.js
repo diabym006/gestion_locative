@@ -39,11 +39,19 @@ async function createForTenant(tenantId, leaseId, now = new Date()) {
       throw new PaymentError("Ce contrat n'existe pas ou vous n'y avez pas accès.", 404);
     }
 
-    const pending = await tx.payment.findFirst({
-      where: { leaseId, periode, statut: 'EN_ATTENTE' },
+    const existingPayment = await tx.payment.findFirst({
+      where: {
+        leaseId,
+        periode,
+        OR: [{ statut: 'EN_ATTENTE' }, { statut: 'PAYE' }],
+      },
     });
-    if (pending) {
-      throw new PaymentError('Un paiement est déjà en attente pour ce contrat et cette période.', 409);
+    if (existingPayment) {
+      const message =
+        existingPayment.statut === 'PAYE'
+          ? 'Un paiement a déjà été effectué pour ce contrat et cette période.'
+          : 'Un paiement est déjà en attente pour ce contrat et cette période.';
+      throw new PaymentError(message, 409);
     }
 
     return tx.payment.create({

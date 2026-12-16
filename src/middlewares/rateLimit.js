@@ -18,6 +18,23 @@ const loginLimiter = rateLimit({
   },
 });
 
+/**
+ * Limiteur strict pour POST /auth/register : 10 requêtes par fenêtre de 15 minutes par IP.
+ */
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(429).render('error', {
+      title: 'Trop de tentatives',
+      statusCode: 429,
+      message: "Trop de tentatives d'inscription depuis cette adresse IP. Veuillez réessayer dans 15 minutes.",
+    });
+  },
+});
+
 const webhookLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 100,
@@ -52,6 +69,7 @@ const generalLimiter = rateLimit({
 
 module.exports = {
   loginLimiter,
+  registerLimiter,
   webhookLimiter,
   generalLimiter,
 };

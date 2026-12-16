@@ -178,6 +178,7 @@ describe('Paiements', () => {
   });
 
   test('crée un paiement à partir du loyer en base et refuse un doublon en attente', async () => {
+    fake.db.payment[0].periode = '2026-01';
     const csrf = await csrfOf(locataire);
     const response = await locataire
       .post('/paiements')

@@ -100,7 +100,6 @@ async function register(req, res, next) {
     }
 
     const { nom, email, password } = parsed.data;
-    const passwordHash = await passwordHasher.hash(password);
 
     const existing = await userModel.findByEmail(email);
     if (existing) {
@@ -111,6 +110,8 @@ async function register(req, res, next) {
         email,
       });
     }
+
+    const passwordHash = await passwordHasher.hash(password);
 
     // Le rôle est toujours forcé côté serveur à LOCATAIRE (jamais lu depuis req.body)
     await userModel.create({
