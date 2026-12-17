@@ -73,11 +73,11 @@ flowchart TD
 
 ## 2. Vulnérabilités reproduites (3 failles)
 
-Toutes les preuves sont automatisées dans [`tests/security.vulnerabilities.test.js`](file:///c:/Users/diaby/Desktop/gestion-locative/tests/security.vulnerabilities.test.js).
+Toutes les preuves sont automatisées dans [`tests/security.vulnerabilities.test.js`](../tests/security.vulnerabilities.test.js).
 
 ### Faille 1 — Absence de rate-limiting sur `POST /auth/register` et coût CPU PBKDF2 avant vérification
 
-- **Localisation** : [`src/routes/auth.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/routes/auth.js#L8), [`src/controllers/authController.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/controllers/authController.js#L102-L113)
+- **Localisation** : [`src/routes/auth.js`](../src/routes/auth.js#L8), [`src/controllers/authController.js`](../src/controllers/authController.js#L102-L113)
 - **Cause racine** :
   1. `POST /auth/register` n'utilise pas de limiteur strict (contrairement à `POST /auth/login` qui utilise `loginLimiter`), ne laissant que `generalLimiter` (200 req / 15 min).
   2. `register()` exécute `passwordHasher.hash(password)` (600 000 itérations PBKDF2-SHA256) *avant* même de vérifier si l'adresse email existe déjà en base.
@@ -92,7 +92,7 @@ Toutes les preuves sont automatisées dans [`tests/security.vulnerabilities.test
 
 ### Faille 2 — Double paiement possible pour une même période de loyer
 
-- **Localisation** : [`src/models/payment.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/models/payment.js#L42-L47)
+- **Localisation** : [`src/models/payment.js`](../src/models/payment.js#L42-L47)
 - **Cause racine** :
   - `createForTenant(tenantId, leaseId, now)` vérifie uniquement s'il existe un paiement avec `statut: 'EN_ATTENTE'` pour `(leaseId, periode)`, mais ignore les paiements déjà à l'état `PAYE`.
   - Un locataire (ou un double envoi réseau) peut donc initier et payer plusieurs fois le même mois pour le même bail.
@@ -107,7 +107,7 @@ Toutes les preuves sont automatisées dans [`tests/security.vulnerabilities.test
 
 ### Faille 3 — Modification d'un contrat déjà terminé (`TERMINE`)
 
-- **Localisation** : [`src/controllers/leaseController.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/controllers/leaseController.js#L23-L29), [`src/controllers/leaseController.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/controllers/leaseController.js#L107-L111)
+- **Localisation** : [`src/controllers/leaseController.js`](../src/controllers/leaseController.js#L23-L29), [`src/controllers/leaseController.js`](../src/controllers/leaseController.js#L107-L111)
 - **Cause racine** :
   - `PUT /contrats/:id` s'appuie sur `loadEditableLease`, qui vérifie uniquement l'appartenance du bien au gestionnaire (`leaseEditScope`), sans vérifier que `lease.statut === 'ACTIF'`.
   - Il est donc possible de modifier le loyer, la caution et les dates d'un contrat déjà clôturé (`TERMINE`), altérant l'historique contractuel et financier.
@@ -125,12 +125,12 @@ Toutes les preuves sont automatisées dans [`tests/security.vulnerabilities.test
 ### Correctifs apportés
 
 1. **Faille 1** :
-   - Ajout d'un limiteur `registerLimiter` (10 requêtes / 15 min / IP) dans [`src/middlewares/rateLimit.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/middlewares/rateLimit.js) appliqué à `POST /auth/register` dans [`src/routes/auth.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/routes/auth.js).
-   - Dans [`src/controllers/authController.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/controllers/authController.js), vérification de l'existence de l'email (`userModel.findByEmail`) *avant* d'exécuter `passwordHasher.hash(password)` (économie CPU).
+   - Ajout d'un limiteur `registerLimiter` (10 requêtes / 15 min / IP) dans [`src/middlewares/rateLimit.js`](../src/middlewares/rateLimit.js) appliqué à `POST /auth/register` dans [`src/routes/auth.js`](../src/routes/auth.js).
+   - Dans [`src/controllers/authController.js`](../src/controllers/authController.js), vérification de l'existence de l'email (`userModel.findByEmail`) *avant* d'exécuter `passwordHasher.hash(password)` (économie CPU).
 2. **Faille 2** :
-   - Dans [`src/models/payment.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/models/payment.js), `createForTenant` bloque la création si un paiement `EN_ATTENTE` **ou** `PAYE` existe déjà pour `(leaseId, periode)` (`statut: { in: ['EN_ATTENTE', 'PAYE'] }`).
+   - Dans [`src/models/payment.js`](../src/models/payment.js), `createForTenant` bloque la création si un paiement `EN_ATTENTE` **ou** `PAYE` existe déjà pour `(leaseId, periode)` (`statut: { in: ['EN_ATTENTE', 'PAYE'] }`).
 3. **Faille 3** :
-   - Dans [`src/controllers/leaseController.js`](file:///c:/Users/diaby/Desktop/gestion-locative/src/controllers/leaseController.js), `edit` et `update` refusent toute modification lorsque `req.lease.statut !== 'ACTIF'` avec un statut HTTP `409 Conflict`.
+   - Dans [`src/controllers/leaseController.js`](../src/controllers/leaseController.js), `edit` et `update` refusent toute modification lorsque `req.lease.statut !== 'ACTIF'` avec un statut HTTP `409 Conflict`.
 
 ### Vérification (`npm test`)
 
